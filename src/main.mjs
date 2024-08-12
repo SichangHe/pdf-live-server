@@ -1,14 +1,10 @@
 const getUrl = () => `served.pdf?cacheBust=${new Date().getTime()}`;
 const scrollPositionKey = "pdf-live-server-preview-pos";
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.5.136/pdf.worker.min.mjs";
+const scale = 4;
 const container = document.getElementById("pdfViewer");
 const viewer = document.getElementById("viewer");
 const eventBus = new pdfjsViewer.EventBus();
-const pdfViewer = new pdfjsViewer.PDFViewer({
-    container,
-    viewer,
-    eventBus,
-});
 
 
 let loadNum = 0;
@@ -34,7 +30,18 @@ async function loadPDF(currentLoadNum = loadNum, retries = 20) {
             console.log("Discarding outdated PDF.");
             return;
         }
-        pdfViewer.setDocument(pdf);
+        const firstPage = await pdf.getPage(1);
+        const defaultViewport = firstPage.getViewport({ scale });
+        for (let id = 1; id <= pdf.numPages; id++) {
+            const pageView = new pdfjsViewer.PDFPageView({
+                container: viewer,
+                id,
+                scale,
+                defaultViewport,
+                eventBus,
+            });
+            pageView.setPdfPage(await pdf.getPage(id));
+        }
         console.log(`Rendered PDF in ${(new Date() - downloadTime) / 1000}s`);
         restoreScrollPosition();
     } catch (error) {
